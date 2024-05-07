@@ -127,7 +127,7 @@ func (p *ForwardProxyCluster) ValidateProxiesThread() {
 		p.mu.RUnlock()
 
 		p.refreshInProgress = false
-		time.Sleep(60 * time.Second)
+		time.Sleep(time.Duration(config.GetConfig().ProxyCheckInterval) * time.Second)
 	}
 }
 

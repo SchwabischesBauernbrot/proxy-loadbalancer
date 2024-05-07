@@ -4,6 +4,9 @@ http_port:                 9000
 # How many proxies will be checked at once?
 proxy_checkers:            50
 
+# The interval between proxy checks in seconds.
+proxy_check_interval:      60
+
 # URL to get a proxy's IP.
 ip_checker_url:            https://api.ipify.org
 
@@ -32,3 +35,12 @@ thirdparty_bypass_domains:
 # Shuffle the proxy lists whenever the background thread refreshes them.
 # If false, round-robin on default order.
 shuffle_proxies:           false
+
+# Don't allow requests to these domains through the proxy.
+blocked_domains:
+  - example.com
+
+# Resolve specific domains through specific proxies.
+# Proxies here are not validated.
+resolve_through:
+  github.com:              http://1.2.3.4:3128

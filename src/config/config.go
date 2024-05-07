@@ -19,6 +19,9 @@ type Config struct {
 	ThirdpartyTestUrls      []string
 	ThirdpartyBypassDomains []string
 	ShuffleProxies          bool
+	BlockedDomains          []string
+	ResolveThrough          map[string]string
+	ProxyCheckInterval      int
 }
 
 func SetConfig(configFile string) (*Config, error) {
@@ -36,6 +39,9 @@ func SetConfig(configFile string) (*Config, error) {
 	viper.SetDefault("thirdparty_test_urls", make([]string, 0))
 	viper.SetDefault("thirdparty_bypass_domains", make([]string, 0))
 	viper.SetDefault("shuffle_proxies", false)
+	viper.SetDefault("blocked_domains", make([]string, 0))
+	viper.SetDefault("resolve_through", make(map[string]string))
+	viper.SetDefault("proxy_check_interval", 60)
 
 	err := viper.ReadInConfig()
 	if err != nil {
@@ -51,6 +57,9 @@ func SetConfig(configFile string) (*Config, error) {
 		ThirdpartyTestUrls:      viper.GetStringSlice("thirdparty_test_urls"),
 		ThirdpartyBypassDomains: viper.GetStringSlice("thirdparty_bypass_domains"),
 		ShuffleProxies:          viper.GetBool("shuffle_proxies"),
+		BlockedDomains:          viper.GetStringSlice("blocked_domains"),
+		ResolveThrough:          viper.GetStringMapString("resolve_through"),
+		ProxyCheckInterval:      viper.GetInt("proxy_check_interval"),
 	}
 
 	if len(config.ProxyPoolOurs) == 0 && len(config.ProxyPoolThirdparty) == 0 {

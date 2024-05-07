@@ -24,6 +24,7 @@ func logProxyRequest(remoteAddr string, proxyHost string, targetHost string, ret
 }
 
 func (p *ForwardProxyCluster) validateRequestAndGetProxy(w http.ResponseWriter, req *http.Request) (string, string, string, string, *url.URL, error) {
+	urlHostname := req.URL.Hostname()
 	if p.BalancerReady.GetCount() != 0 {
 		errStr := "proxy is not ready"
 		http.Error(w, errStr, http.StatusServiceUnavailable)
@@ -39,6 +40,12 @@ func (p *ForwardProxyCluster) validateRequestAndGetProxy(w http.ResponseWriter, 
 		return "", "", "", "", nil, errors.New(errStr)
 	}
 
+	if slices.Contains(config.GetConfig().BlockedDomains, urlHostname) {
+		errStr := "this domain has been blocked"
+		http.Error(w, errStr, http.StatusUnavailableForLegalReasons)
+		return "", "", "", "", nil, errors.New(errStr)
+	}
+
 	headerIncludeBrokenThirdparty := req.Header.Get(HeaderThirdpartyIncludeBroken)
 	req.Header.Del(HeaderThirdpartyIncludeBroken)
 	headerBypassThirdparty := req.Header.Get(HeaderThirdpartyBypass)
@@ -50,15 +57,20 @@ func (p *ForwardProxyCluster) validateRequestAndGetProxy(w http.ResponseWriter, 
 	}
 
 	var selectedProxy string
-	if slices.Contains(config.GetConfig().ThirdpartyBypassDomains, req.URL.Hostname()) {
-		selectedProxy = p.getProxyFromOurs()
+
+	if val, ok := config.GetConfig().ResolveThrough[urlHostname]; ok {
+		selectedProxy = val
 	} else {
-		if headerIncludeBrokenThirdparty != "" {
-			selectedProxy = p.getProxyFromAllWithBroken()
-		} else if headerBypassThirdparty != "" {
+		if slices.Contains(config.GetConfig().ThirdpartyBypassDomains, urlHostname) {
 			selectedProxy = p.getProxyFromOurs()
 		} else {
-			selectedProxy = p.getProxyFromAll()
+			if headerIncludeBrokenThirdparty != "" {
+				selectedProxy = p.getProxyFromAllWithBroken()
+			} else if headerBypassThirdparty != "" {
+				selectedProxy = p.getProxyFromOurs()
+			} else {
+				selectedProxy = p.getProxyFromAll()
+			}
 		}
 	}
 	if selectedProxy == "" {
@@ -82,7 +94,10 @@ func (p *ForwardProxyCluster) proxyHttpConnect(w http.ResponseWriter, req *http.
 	_, proxyUser, proxyPass, proxyHost, parsedProxyUrl, err := p.validateRequestAndGetProxy(w, req)
 	if err != nil {
 		// Error has already been handled, just log and return.
-		log.Debugf(`%s -> %s -- HTTP -- Rejecting request: %s`, remoteAddr, proxyHost, err)
+		if proxyHost == "" {
+			proxyHost = "none"
+		}
+		log.Debugf(`%s -> %s -> %s -- HTTP -- Rejecting request: %s`, remoteAddr, proxyHost, req.Host, err)
 		return
 	}
 	var returnCode *int
@@ -132,7 +147,10 @@ func (p *ForwardProxyCluster) proxyHttpsConnect(w http.ResponseWriter, req *http
 	_, proxyUser, proxyPass, proxyHost, _, err := p.validateRequestAndGetProxy(w, req)
 	if err != nil {
 		// Error has already been handled, just log and return.
-		log.Debugf(`%s -> %s -- CONNECT -- Rejecting request: %s`, remoteAddr, proxyHost, err)
+		if proxyHost == "" {
+			proxyHost = "none"
+		}
+		log.Debugf(`%s -> %s -> %s -- CONNECT -- Rejecting request: %s`, remoteAddr, proxyHost, targetHost, err)
 		return
 	}
 	var returnCode *int

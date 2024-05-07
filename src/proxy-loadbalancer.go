@@ -82,6 +82,8 @@ func main() {
 		log.Fatalf(`Failed to load config: %s`, err)
 	}
 
+	log.Debugf(`Proxy check interval: %d sec`, config.GetConfig().ProxyCheckInterval)
+
 	proxyCluster := proxy.NewForwardProxyCluster()
 	go func() {
 		log.Fatal(http.ListenAndServe(":"+configData.HTTPPort, proxyCluster))
