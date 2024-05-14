@@ -6,6 +6,8 @@ This is a simple proxy load balancer that will route requests to a cluster of pr
 
 This proxy server will transparently forward HTTPS requests without terminating them, meaning a self-signed certificate is not required. Downstream HTTPS proxy servers are not supported.
 
+Memory usage sits at around 25M under load.
+
 ## Install
 
 1.  Download the latest release from [/releases](https://git.evulid.cc/cyberes/proxy-loadbalancer/releases) or run `./build.sh` to build the program locally.

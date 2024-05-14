@@ -57,7 +57,7 @@ func (p *ForwardProxyCluster) ValidateProxiesThread() {
 				// Test the proxy.
 				ipAddr, testErr := sendRequestThroughProxy(pxy, config.GetConfig().IpCheckerURL)
 				if testErr != nil {
-					log.Warnf("Validate - proxy %s failed: %s", proxyHost, testErr)
+					log.Warnf("Validate - %s failed: %s", proxyHost, testErr)
 					if isThirdparty(pxy) {
 						newThirdpartyOfflineProxies = append(newThirdpartyOfflineProxies, pxy)
 					} else {
@@ -66,7 +66,7 @@ func (p *ForwardProxyCluster) ValidateProxiesThread() {
 					return
 				}
 				if slices.Contains(newIpAddresses, ipAddr) {
-					log.Warnf("Validate - duplicate IP Address %s for proxy %s", ipAddr, proxyHost)
+					log.Warnf("Validate - duplicate IP Address %s for %s", ipAddr, proxyHost)
 					if isThirdparty(pxy) {
 						newThirdpartyOfflineProxies = append(newThirdpartyOfflineProxies, pxy)
 					} else {
@@ -84,7 +84,7 @@ func (p *ForwardProxyCluster) ValidateProxiesThread() {
 						if bv3hiErr != nil {
 							okToAdd = false
 							newThirdpartyBrokenProxies = append(newThirdpartyBrokenProxies, pxy)
-							log.Debugf("Validate - Third-party %s failed: %s", proxyHost, bv3hiErr)
+							log.Debugf("Validate - %s failed third-party test: %s", proxyHost, bv3hiErr)
 							break
 						}
 					}
