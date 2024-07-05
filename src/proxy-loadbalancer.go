@@ -83,6 +83,7 @@ func main() {
 	}
 
 	log.Debugf(`Proxy check interval: %d sec`, config.GetConfig().ProxyCheckInterval)
+	log.Debugf(`Using curl-impersonate binary: %s`, config.GetConfig().ProxyCheckImpersonateChromeBinary)
 
 	proxyCluster := proxy.NewForwardProxyCluster()
 	go func() {
