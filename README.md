@@ -19,8 +19,8 @@ Memory usage sits at around 25M under load.
 3. Edit the config.
 4. Start the loadbalancer with `./proxy-loadbalancer --config [path to your config.yml]`
 
-The load balancer supports using [curl-impersonate](https://github.com/lwthiker/curl-impersonate) to masquerade as the
-Chrome browser when performing proxy checks. This is experimental.
+The load balancer has experimental support for using [curl-impersonate](https://github.com/lwthiker/curl-impersonate) to masquerade as the Chrome browser when
+performing proxy checks.
 
 1. Download `*.x86_64-linux-gnu.tar.gz ` from https://github.com/lwthiker/curl-impersonate/releases
 2. Set `proxy_check_impersonate_chrome: true`
@@ -35,15 +35,19 @@ An example systemd service `loadbalancer.service` is provided.
 
 The server displays health, stats, info at `/json`.
 
+Use `--log-third-party-test-failures` along with `--debug` when you want extra info on the third-party proxy tests. This
+can get very noisy if you have lots of third-party proxies so it's hidden behind an extra flag.
+
 ```
 === Proxy Load Balancer ===
-Usage of ./proxy-loadbalancer:
+Usage of /tmp/go-build1714785557/b001/exe/proxy-loadbalancer:
   --config [string]
-               Path to the config file
-  -d, --debug  
-               Enable debug mode
-  --v          Print version and exit
-  -h, --help   Print this help message
+        Path to the config file
+  -d, --debug
+        Enable debug mode
+  -l, --log-third-party-test-failures
+        Log third-party test debug info
+  -v    Print version and exit
 ```
 
 ## Special Headers

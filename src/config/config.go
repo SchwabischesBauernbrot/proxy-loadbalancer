@@ -27,6 +27,7 @@ type Config struct {
 	ProxyCheckInterval                int
 	ProxyCheckImpersonateChrome       bool
 	ProxyCheckImpersonateChromeBinary string
+	ProxyConnectRetries               int
 }
 
 func SetConfig(configFile string) (*Config, error) {
@@ -49,6 +50,7 @@ func SetConfig(configFile string) (*Config, error) {
 	viper.SetDefault("proxy_check_interval", 60)
 	viper.SetDefault("proxy_check_impersonate_chrome", false)
 	viper.SetDefault("proxy_check_impersonate_chrome_binary", nil)
+	viper.SetDefault("proxy_connect_retries", 3)
 
 	err := viper.ReadInConfig()
 	if err != nil {
@@ -69,6 +71,7 @@ func SetConfig(configFile string) (*Config, error) {
 		ProxyCheckInterval:                viper.GetInt("proxy_check_interval"),
 		ProxyCheckImpersonateChrome:       viper.GetBool("proxy_check_impersonate_chrome"),
 		ProxyCheckImpersonateChromeBinary: viper.GetString("proxy_check_impersonate_chrome_binary"),
+		ProxyConnectRetries:               viper.GetInt("proxy_connect_retries"),
 	}
 
 	if len(config.ProxyPoolOurs) == 0 && len(config.ProxyPoolThirdparty) == 0 {
@@ -104,6 +107,10 @@ func SetConfig(configFile string) (*Config, error) {
 		if err != nil {
 			return nil, errors.New(fmt.Sprintf(`curl-impersonate-chrome binary failed to run: %s`, err))
 		}
+	}
+
+	if config.ProxyConnectRetries <= 0 {
+		return nil, errors.New("proxy_connect_retries must be greater than 0")
 	}
 
 	cfg = config

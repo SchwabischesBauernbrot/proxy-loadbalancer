@@ -97,7 +97,6 @@ func (p *ForwardProxyCluster) proxyHttpConnect(w http.ResponseWriter, req *http.
 	remoteAddr, _, _ := net.SplitHostPort(req.RemoteAddr)
 	_, proxyUser, proxyPass, proxyHost, parsedProxyUrl, err := p.validateRequestAndGetProxy(w, req)
 	if err != nil {
-		// Error has already been handled, just log and return.
 		if proxyHost == "" {
 			proxyHost = "none"
 		}
@@ -105,7 +104,6 @@ func (p *ForwardProxyCluster) proxyHttpConnect(w http.ResponseWriter, req *http.
 		return
 	}
 
-	// Variables for later
 	var returnCode *int
 	returnCode = new(int)
 	*returnCode = -1
@@ -135,18 +133,25 @@ func (p *ForwardProxyCluster) proxyHttpConnect(w http.ResponseWriter, req *http.
 	copyHeader(proxyReq.Header, req.Header)
 	proxyReq.Header.Set("X-Forwarded-For", req.RemoteAddr)
 
-	resp, err := client.Do(proxyReq)
-	if err != nil {
-		*errorMsg = fmt.Sprintf(`Failed to execute %s request to "%s": %s`, req.Method, req.URL.String(), err)
-		http.Error(w, "failed to execute request to downstream", http.StatusServiceUnavailable)
-		return
+	for i := 0; i < config.GetConfig().ProxyConnectRetries; i++ { // Retry mechanic
+		resp, err := client.Do(proxyReq)
+		if err != nil {
+			*errorMsg = fmt.Sprintf(`Failed to execute %s request to "%s" - attempt %d/%d - %s`, req.Method, req.URL.String(), i+1, config.GetConfig().ProxyConnectRetries+1, err)
+			if i < config.GetConfig().ProxyConnectRetries-1 {
+				continue
+			} else {
+				http.Error(w, "failed to execute request to downstream", http.StatusServiceUnavailable)
+				return
+			}
+		} else {
+			defer resp.Body.Close()
+			*returnCode = resp.StatusCode
+			copyHeader(w.Header(), resp.Header)
+			w.WriteHeader(resp.StatusCode)
+			io.Copy(w, resp.Body)
+			break
+		}
 	}
-	defer resp.Body.Close()
-	*returnCode = resp.StatusCode
-
-	copyHeader(w.Header(), resp.Header)
-	w.WriteHeader(resp.StatusCode)
-	io.Copy(w, resp.Body)
 }
 
 func (p *ForwardProxyCluster) proxyHttpsConnect(w http.ResponseWriter, req *http.Request) {
@@ -155,7 +160,6 @@ func (p *ForwardProxyCluster) proxyHttpsConnect(w http.ResponseWriter, req *http
 	targetHost, _, _ := net.SplitHostPort(req.Host)
 	_, proxyUser, proxyPass, proxyHost, _, err := p.validateRequestAndGetProxy(w, req)
 	if err != nil {
-		// Error has already been handled, just log and return.
 		if proxyHost == "" {
 			proxyHost = "none"
 		}
@@ -170,12 +174,21 @@ func (p *ForwardProxyCluster) proxyHttpsConnect(w http.ResponseWriter, req *http
 	*errorMsg = ""
 	defer logProxyRequest(remoteAddr, proxyHost, targetHost, returnCode, "CONNECT", requestStartTime, errorMsg)
 
-	// Start a connection to the downstream proxy server.
-	proxyConn, err := net.DialTimeout("tcp", proxyHost, config.GetConfig().ProxyConnectTimeout)
-	if err != nil {
-		*errorMsg = fmt.Sprintf(`Failed to dial proxy %s - %s`, proxyHost, err)
-		http.Error(w, "failed to make request to downstream", http.StatusServiceUnavailable)
-		return
+	var proxyConn net.Conn
+	for i := 0; i < config.GetConfig().ProxyConnectRetries; i++ {
+		// Start a connection to the downstream proxy server.
+		proxyConn, err = net.DialTimeout("tcp", proxyHost, config.GetConfig().ProxyConnectTimeout)
+		if err != nil {
+			*errorMsg = fmt.Sprintf(`Failed to dial proxy %s - attempt %d/%d - %s`, proxyHost, i+1, config.GetConfig().ProxyConnectRetries+1, err)
+			if i < config.GetConfig().ProxyConnectRetries-1 {
+				continue
+			} else {
+				http.Error(w, "failed to make request to downstream", http.StatusServiceUnavailable)
+				return
+			}
+		} else {
+			break
+		}
 	}
 
 	// Proxy authentication
