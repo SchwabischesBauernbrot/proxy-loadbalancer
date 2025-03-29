@@ -40,7 +40,7 @@ can get very noisy if you have lots of third-party proxies so it's hidden behind
 
 ```
 === Proxy Load Balancer ===
-Usage of /tmp/go-build1714785557/b001/exe/proxy-loadbalancer:
+Usage of proxy-loadbalancer:
   --config [string]
         Path to the config file
   -d, --debug
