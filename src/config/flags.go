@@ -20,8 +20,8 @@ func ParseArgs() {
 	flag.StringVar(&CliArgs.ConfigFile, "config", "", "Path to the config file")
 	flag.BoolVar(&CliArgs.Debug, "d", false, "Enable debug mode")
 	flag.BoolVar(&CliArgs.Debug, "debug", false, "Enable debug mode")
-	flag.BoolVar(&CliArgs.Debug, "l", false, "Log third-party test debug info")
-	flag.BoolVar(&CliArgs.Debug, "log-third-party-test-failures", false, "Log third-party test debug info")
+	flag.BoolVar(&CliArgs.LogThirdPartyTest, "l", false, "Log third-party test debug info. Must enable debug mode to see messages")
+	flag.BoolVar(&CliArgs.LogThirdPartyTest, "log-third-party-test-failures", false, "Log third-party test debug info. Must enable debug mode to see messages")
 	flag.BoolVar(&CliArgs.Version, "v", false, "Print version and exit")
 	flag.Parse()
 }
