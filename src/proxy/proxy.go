@@ -1,11 +1,12 @@
 package proxy
 
 import (
-	"github.com/sirupsen/logrus"
 	"main/logging"
 	"slices"
 	"sync"
 	"sync/atomic"
+
+	"github.com/sirupsen/logrus"
 )
 
 type ForwardProxyCluster struct {
@@ -58,9 +59,29 @@ func (p *ForwardProxyCluster) cycleProxy(validProxies []string, currentProxy *in
 
 func (p *ForwardProxyCluster) getProxyFromAll() string {
 	p.mu.RLock()
-	defer p.mu.RUnlock()
-	validProxies := append(p.ourOnlineProxies, p.thirdpartyOnlineProxies...)
-	return p.cycleProxy(validProxies, &p.currentProxyAll)
+
+	// Make a copy of the slices to minimize lock time
+	// This is probably not needed but we're using this pattern elsewhere
+	validProxies := make([]string, 0, len(p.ourOnlineProxies)+len(p.thirdpartyOnlineProxies))
+	validProxies = append(validProxies, p.ourOnlineProxies...)
+	validProxies = append(validProxies, p.thirdpartyOnlineProxies...)
+	currentProxy := atomic.LoadInt32(&p.currentProxyAll)
+
+	p.mu.RUnlock()
+
+	if len(validProxies) == 0 {
+		return ""
+	}
+
+	if currentProxy > int32(len(validProxies)-1) {
+		currentProxy = int32(len(validProxies) - 1)
+	}
+
+	proxy := validProxies[currentProxy]
+	newCurrentProxy := (currentProxy + 1) % int32(len(validProxies))
+	atomic.StoreInt32(&p.currentProxyAll, newCurrentProxy)
+
+	return proxy
 }
 
 func (p *ForwardProxyCluster) getProxyFromOurs() string {

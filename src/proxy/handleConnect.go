@@ -30,16 +30,20 @@ func logProxyRequest(remoteAddr string, proxyHost string, targetHost string, ret
 
 func (p *ForwardProxyCluster) validateRequestAndGetProxy(w http.ResponseWriter, req *http.Request) (string, string, string, string, *url.URL, error) {
 	urlHostname := req.URL.Hostname()
+
+	// Check readiness without holding lock
 	if p.BalancerReady.GetCount() != 0 {
 		errStr := "proxy is not ready"
 		http.Error(w, errStr, http.StatusServiceUnavailable)
 		return "", "", "", "", nil, errors.New(errStr)
 	}
 
+	// Only hold lock for the minimum necessary time
 	p.mu.RLock()
-	defer p.mu.RUnlock()
+	hasProxies := len(p.ourOnlineProxies) > 0 || len(p.thirdpartyOnlineProxies) > 0
+	p.mu.RUnlock()
 
-	if len(p.ourOnlineProxies) == 0 && len(p.thirdpartyOnlineProxies) == 0 {
+	if !hasProxies {
 		errStr := "no valid backends"
 		http.Error(w, errStr, http.StatusServiceUnavailable)
 		return "", "", "", "", nil, errors.New(errStr)

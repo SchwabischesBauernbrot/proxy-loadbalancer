@@ -32,29 +32,63 @@ func (p *ForwardProxyCluster) ServeHTTP(w http.ResponseWriter, req *http.Request
 				fmt.Fprint(w, "proxy-loadbalancer <https://git.evulid.cc/cyberes/proxy-loadbalancer>\nSee /json for status info.\n\n\n\n"+retardation[rand.Intn(len(retardation))])
 				return
 			} else if req.URL.Path == "/json" {
+				// Having issues with the proxy just locking up. Print statements are for debugging.
+				// Think it's due to locks getting stuck.
+
+				fmt.Println("--> Getting lock...")
+
+				// Copy all data while holding lock briefly
 				p.mu.RLock()
+
+				fmt.Println("--> Got lock")
+
+				// Copy all the data we need
+				uptime := int(math.Round(time.Since(startTime).Seconds()))
+				online := p.BalancerOnline && p.BalancerReady.GetCount() == 0
+				refreshInProgress := p.refreshInProgress
+				totalOnline := len(p.ourOnlineProxies) + len(p.thirdpartyOnlineProxies)
+
+				ourOnlineProxies := make([]string, len(p.ourOnlineProxies))
+				copy(ourOnlineProxies, p.ourOnlineProxies)
+
+				ourOfflineProxies := make([]string, len(p.ourOfflineProxies))
+				copy(ourOfflineProxies, p.ourOfflineProxies)
+
+				thirdpartyOnlineProxies := make([]string, len(p.thirdpartyOnlineProxies))
+				copy(thirdpartyOnlineProxies, p.thirdpartyOnlineProxies)
+
+				thirdpartyBrokenProxies := make([]string, len(p.thirdpartyBrokenProxies))
+				copy(thirdpartyBrokenProxies, p.thirdpartyBrokenProxies)
+
+				thirdpartyOfflineProxies := make([]string, len(p.thirdpartyOfflineProxies))
+				copy(thirdpartyOfflineProxies, p.thirdpartyOfflineProxies)
+
+				p.mu.RUnlock()
+
+				fmt.Println("--> Released lock")
+
 				response := map[string]interface{}{
-					"uptime":            int(math.Round(time.Since(startTime).Seconds())),
-					"online":            p.BalancerOnline && p.BalancerReady.GetCount() == 0,
-					"refreshInProgress": p.refreshInProgress,
+					"uptime":            uptime,
+					"online":            online,
+					"refreshInProgress": refreshInProgress,
 					"proxies": map[string]interface{}{
-						"totalOnline": len(p.ourOnlineProxies) + len(p.thirdpartyOnlineProxies),
+						"totalOnline": totalOnline,
 						"ours": map[string]interface{}{
-							"online":  removeCredentials(p.ourOnlineProxies),
-							"offline": removeCredentials(p.ourOfflineProxies),
+							"online":  removeCredentials(ourOnlineProxies),
+							"offline": removeCredentials(ourOfflineProxies),
 						},
 						"thirdParty": map[string]interface{}{
-							"online":  removeCredentials(p.thirdpartyOnlineProxies),
-							"broken":  removeCredentials(p.thirdpartyBrokenProxies),
-							"offline": removeCredentials(p.thirdpartyOfflineProxies),
+							"online":  removeCredentials(thirdpartyOnlineProxies),
+							"broken":  removeCredentials(thirdpartyBrokenProxies),
+							"offline": removeCredentials(thirdpartyOfflineProxies),
 						},
 					},
 				}
-				p.mu.RUnlock()
+
 				jsonResponse, err := json.MarshalIndent(response, "", "  ")
 				if err != nil {
 					log.Errorln(err)
-					http.Error(w, "Path not found", http.StatusInternalServerError)
+					http.Error(w, "Failed to send JSON", http.StatusInternalServerError)
 					return
 				}
 				w.Header().Set("Cache-Control", "no-store")

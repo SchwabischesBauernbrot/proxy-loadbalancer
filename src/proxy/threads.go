@@ -2,12 +2,13 @@ package proxy
 
 import (
 	"context"
-	"golang.org/x/sync/semaphore"
 	"main/config"
 	"math/rand"
 	"slices"
 	"sync"
 	"time"
+
+	"golang.org/x/sync/semaphore"
 )
 
 // TODO: fix 503 errors returned during proxy checking process
