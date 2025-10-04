@@ -35,12 +35,12 @@ func (p *ForwardProxyCluster) ServeHTTP(w http.ResponseWriter, req *http.Request
 				// Having issues with the proxy just locking up. Print statements are for debugging.
 				// Think it's due to locks getting stuck.
 
-				fmt.Println("--> Getting lock...")
+				//fmt.Println("--> Getting lock...")
 
 				// Copy all data while holding lock briefly
 				p.mu.RLock()
 
-				fmt.Println("--> Got lock")
+				//fmt.Println("--> Got lock")
 
 				// Copy all the data we need
 				uptime := int(math.Round(time.Since(startTime).Seconds()))
@@ -65,7 +65,7 @@ func (p *ForwardProxyCluster) ServeHTTP(w http.ResponseWriter, req *http.Request
 
 				p.mu.RUnlock()
 
-				fmt.Println("--> Released lock")
+				//fmt.Println("--> Released lock")
 
 				response := map[string]interface{}{
 					"uptime":            uptime,
